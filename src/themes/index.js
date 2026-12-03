@@ -4,6 +4,13 @@ import theme2 from './theme2-fuchsia';
 // Thème unique retenu : Rose intense, Fuchsia & Blanc.
 export const tokens = theme2;
 
+// Jetons du thème pour un mode donné (clair ou sombre).
+export function getTokens(mode) {
+  if (mode !== 'dark') return { ...theme2, mode: 'light' };
+  const { dark, ...base } = theme2;
+  return { ...base, ...dark, mode: 'dark' };
+}
+
 // Construit un thème MUI à partir des jetons d'une proposition.
 // Les jetons restent accessibles via `theme.femme`.
 export function buildMuiTheme(t) {
@@ -11,7 +18,7 @@ export function buildMuiTheme(t) {
   return createTheme({
     femme: t,
     palette: {
-      mode: 'light',
+      mode: t.mode ?? 'light',
       primary: { main: c.primary, dark: c.primaryDark, light: c.primaryLight, contrastText: c.onPrimary },
       secondary: { main: c.secondary, contrastText: c.onPrimary },
       success: { main: c.success },

@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import ThemeShell from './layouts/ThemeShell';
 import SiteLayout from './layouts/SiteLayout';
+import AuthLayout from './layouts/AuthLayout';
 import AppLayout from './layouts/AppLayout';
 
 // Chargement des pages à la demande pour alléger le premier affichage.
@@ -17,6 +19,8 @@ const Wellbeing = lazy(() => import('./pages/app/Wellbeing'));
 const Notifications = lazy(() => import('./pages/app/Notifications'));
 const Profile = lazy(() => import('./pages/app/Profile'));
 const Settings = lazy(() => import('./pages/app/Settings'));
+const Login = lazy(() => import('./pages/auth/Login'));
+const Signup = lazy(() => import('./pages/auth/Signup'));
 
 const page = (Component) => (
   <Suspense fallback={<div style={{ minHeight: '60vh' }} />}>
@@ -29,21 +33,27 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<SiteLayout />}>
-          <Route index element={page(Home)} />
-          <Route path="fonctionnalites" element={page(Features)} />
-          <Route path="contact" element={page(Contact)} />
-          <Route path="app" element={<AppLayout />}>
-            <Route index element={page(Dashboard)} />
-            <Route path="taches" element={page(Tasks)} />
-            <Route path="calendrier" element={page(Calendar)} />
-            <Route path="budget" element={page(Budget)} />
-            <Route path="objectifs" element={page(Goals)} />
-            <Route path="habitudes" element={page(Habits)} />
-            <Route path="bien-etre" element={page(Wellbeing)} />
-            <Route path="notifications" element={page(Notifications)} />
-            <Route path="profil" element={page(Profile)} />
-            <Route path="parametres" element={page(Settings)} />
+        <Route element={<ThemeShell />}>
+          <Route path="/" element={<SiteLayout />}>
+            <Route index element={page(Home)} />
+            <Route path="fonctionnalites" element={page(Features)} />
+            <Route path="contact" element={page(Contact)} />
+            <Route path="app" element={<AppLayout />}>
+              <Route index element={page(Dashboard)} />
+              <Route path="taches" element={page(Tasks)} />
+              <Route path="calendrier" element={page(Calendar)} />
+              <Route path="budget" element={page(Budget)} />
+              <Route path="objectifs" element={page(Goals)} />
+              <Route path="habitudes" element={page(Habits)} />
+              <Route path="bien-etre" element={page(Wellbeing)} />
+              <Route path="notifications" element={page(Notifications)} />
+              <Route path="profil" element={page(Profile)} />
+              <Route path="parametres" element={page(Settings)} />
+            </Route>
+          </Route>
+          <Route element={<AuthLayout />}>
+            <Route path="connexion" element={page(Login)} />
+            <Route path="inscription" element={page(Signup)} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

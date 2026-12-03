@@ -134,11 +134,11 @@ function HeroEditorial() {
 
           <Box sx={{ position: 'absolute', right: { xs: '2%', md: '4%' }, top: { xs: '40%', md: '36%' } }}>
             <Float delay={0.5} amp={12}>
-              <PosterCard rotate={16} sx={{ width: { xs: 200, md: 250 }, bgcolor: '#fff', color: c.text, p: 2.5 }}>
+              <PosterCard rotate={16} sx={{ width: { xs: 200, md: 250 }, bgcolor: '#fff', color: '#1E0712', p: 2.5 }}>
                 <Box sx={{ fontWeight: 800, fontSize: { xs: 22, md: 28 }, letterSpacing: '-0.04em', color: c.primary }}>budget</Box>
-                <Box sx={{ fontSize: 12.5, color: c.muted, mt: 0.5 }}>Solde de décembre</Box>
+                <Box sx={{ fontSize: 12.5, color: '#7D4A63', mt: 0.5 }}>Solde de décembre</Box>
                 <Box sx={{ fontWeight: 800, fontSize: 22 }}>237 500 FCFA</Box>
-                <LinearProgress variant="determinate" value={63} sx={{ mt: 1.5, bgcolor: c.surfaceAlt }} />
+                <LinearProgress variant="determinate" value={63} sx={{ mt: 1.5, bgcolor: '#FFEAF4' }} />
               </PosterCard>
             </Float>
           </Box>

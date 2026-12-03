@@ -43,6 +43,27 @@ const theme2 = {
   titleStyle: 'editorial',
   ctaStyle: 'poster',
   shadow: '0 24px 50px -28px rgba(179, 0, 98, 0.55)',
+  // Variante sombre : fonds prune très foncés, le fuchsia reste la couleur forte.
+  dark: {
+    colors: {
+      primary: '#F0198E',
+      primaryDark: '#B30062',
+      primaryLight: '#FF5FB0',
+      secondary: '#F2489F',
+      bg: '#14090F',
+      surface: '#1F0F18',
+      surfaceAlt: '#2D1523',
+      text: '#FBEAF3',
+      muted: '#C99AB2',
+      onPrimary: '#FFFFFF',
+      border: 'rgba(242, 72, 159, 0.24)',
+      success: '#F0198E',
+      poster: '#E9529F',
+      posterText: '#F9CFE3',
+    },
+    chart: ['#F0198E', '#FF5FB0', '#F9A8CF', '#B30062', '#FFD6EA'],
+    shadow: '0 24px 50px -28px rgba(0, 0, 0, 0.8)',
+  },
 };
 
 export default theme2;
