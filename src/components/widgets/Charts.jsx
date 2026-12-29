@@ -74,6 +74,7 @@ export function SpendingAreaChart({ data, height = 220 }) {
 export function CategoryDonut({ data, height = 220, legend = true }) {
   const { t, c, tooltip } = useChartStyle();
   const total = data.reduce((s, d) => s + d.value, 0);
+  if (!data.length) return <Box sx={{ color: c.muted, fontSize: 14, py: 2 }}>Aucune dépense ce mois-ci.</Box>;
   return (
     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: legend ? 'row' : 'column' }, alignItems: 'center', gap: 2 }}>
       <Box sx={{ width: '100%', maxWidth: 240, position: 'relative' }}>
@@ -118,7 +119,7 @@ export function MoodLineChart({ data, height = 220 }) {
         <YAxis {...axis} domain={[0, 10]} />
         <Tooltip {...tooltip} cursor={{ stroke: c.border }} />
         <Line type="monotone" dataKey="sommeil" name="Sommeil (h)" stroke={t.chart[2]} strokeWidth={2.5} dot={false} />
-        <Line type="monotone" dataKey={(d) => d.humeur * 2} name="Humeur (/10)" stroke={t.chart[0]} strokeWidth={2.5} dot={{ r: 3.5, fill: t.chart[0] }} />
+        <Line type="monotone" dataKey={(d) => (d.humeur == null ? null : d.humeur * 2)} name="Humeur (/10)" stroke={t.chart[0]} strokeWidth={2.5} dot={{ r: 3.5, fill: t.chart[0] }} />
       </LineChart>
     </ResponsiveContainer>
   );

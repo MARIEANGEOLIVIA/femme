@@ -4,31 +4,49 @@ import { useTheme } from '@mui/material/styles';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import Panel, { PageTitle } from '../../components/widgets/Panel';
 import TaskList from '../../components/widgets/TaskList';
-import { tasks as initial } from '../../data/mock';
+import Pending from '../../components/widgets/Pending';
+import { api } from '../../api/client';
+import { useFeedback } from '../../api/feedback';
+import useResource from '../../api/useResource';
+import { addDays, todayIso } from '../../utils/dates';
 
 const PRIORITIES = ['toutes', 'haute', 'moyenne', 'basse'];
 const ORDER = { haute: 0, moyenne: 1, basse: 2 };
 
 export default function Tasks() {
   const { femme: t } = useTheme();
-  const [tasks, setTasks] = useState(initial);
+  const attempt = useFeedback();
+  const { data: tasks, error: loadError, reload, update } = useResource('/tasks');
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('toutes');
-  const [draft, setDraft] = useState({ title: '', priority: 'moyenne', due: '2026-12-04' });
+  const [draft, setDraft] = useState({ title: '', priority: 'moyenne', due: addDays(todayIso(), 1) });
   const [error, setError] = useState('');
 
-  const toggle = (id) => setTasks((ts) => ts.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
-  const remove = (id) => setTasks((ts) => ts.filter((x) => x.id !== id));
-  const add = (e) => {
+  // Affichage immédiat ; en cas d'échec, la liste du serveur est rechargée.
+  const toggle = (id) => {
+    const done = !tasks.find((x) => x.id === id).done;
+    update((ts) => ts.map((x) => (x.id === id ? { ...x, done } : x)));
+    attempt(() => api.patch(`/tasks/${id}`, { done }), reload);
+  };
+  const remove = (id) => {
+    update((ts) => ts.filter((x) => x.id !== id));
+    attempt(() => api.delete(`/tasks/${id}`), reload);
+  };
+  const add = async (e) => {
     e.preventDefault();
     if (draft.title.trim().length < 3) {
       setError('Le titre doit contenir au moins 3 caractères.');
       return;
     }
-    setTasks((ts) => [{ id: Date.now(), title: draft.title.trim(), priority: draft.priority, due: draft.due, time: '—', done: false, list: 'Nouvelle' }, ...ts]);
-    setDraft((d) => ({ ...d, title: '' }));
     setError('');
+    const added = await attempt(async () => {
+      const task = await api.post('/tasks', draft);
+      update((ts) => [task, ...ts]);
+    });
+    if (added) setDraft((d) => ({ ...d, title: '' }));
   };
+
+  if (!tasks) return <Pending error={loadError} reload={reload} />;
 
   const visible = tasks
     .filter((x) => (status === 'all' ? true : status === 'done' ? x.done : !x.done))
@@ -47,7 +65,7 @@ export default function Tasks() {
             <MenuItem value="moyenne">Moyenne</MenuItem>
             <MenuItem value="basse">Basse</MenuItem>
           </TextField>
-          <TextField size="small" type="date" label="Échéance" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} helperText=" " />
+          <TextField size="small" type="date" label="Échéance" required value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} helperText=" " />
           <Button type="submit" variant="contained" startIcon={<AddRoundedIcon />} sx={{ height: 40 }}>Ajouter</Button>
         </Box>
       </Panel>

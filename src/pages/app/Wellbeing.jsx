@@ -8,9 +8,15 @@ import SentimentNeutralRoundedIcon from '@mui/icons-material/SentimentNeutralRou
 import SentimentSatisfiedRoundedIcon from '@mui/icons-material/SentimentSatisfiedRounded';
 import SentimentVerySatisfiedRoundedIcon from '@mui/icons-material/SentimentVerySatisfiedRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
+import DeleteButton from '../../components/widgets/DeleteButton';
 import Panel, { PageTitle } from '../../components/widgets/Panel';
 import { MoodLineChart } from '../../components/widgets/Charts';
-import { journal as initialJournal, moodWeek } from '../../data/mock';
+import Pending from '../../components/widgets/Pending';
+import { api } from '../../api/client';
+import { useFeedback } from '../../api/feedback';
+import useResource from '../../api/useResource';
+
+const formatDay = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
 const MOODS = [
   { icon: SentimentVeryDissatisfiedRoundedIcon, label: 'Difficile' },
@@ -23,18 +29,43 @@ const MOODS = [
 export default function Wellbeing() {
   const { femme: t } = useTheme();
   const c = t.colors;
-  const [mood, setMood] = useState(3);
-  const [sleep, setSleep] = useState(7);
-  const [water, setWater] = useState(5);
+  const attempt = useFeedback();
+  const day = useResource('/wellbeing');
+  const journal = useResource('/wellbeing/journal');
   const [note, setNote] = useState('');
-  const [journal, setJournal] = useState(initialJournal);
 
-  const addNote = (e) => {
+  // Le curseur suit le geste ; l'envoi se fait quand on le relâche.
+  const show = (values) => day.update((d) => ({ ...d, today: { ...d.today, ...values } }));
+  const save = (values) => {
+    show(values);
+    attempt(() => api.put(`/wellbeing/checkins/${day.data.date}`, values)).then(day.reload);
+  };
+  const addNote = async (e) => {
     e.preventDefault();
     if (!note.trim()) return;
-    setJournal((j) => [{ id: Date.now(), date: '3 déc.', text: note.trim() }, ...j]);
-    setNote('');
+    const saved = await attempt(async () => {
+      const entry = await api.post('/wellbeing/journal', { text: note });
+      journal.update((j) => [entry, ...j]);
+    });
+    if (saved) setNote('');
   };
+  const removeNote = (id) => {
+    journal.update((j) => j.filter((x) => x.id !== id));
+    attempt(() => api.delete(`/wellbeing/journal/${id}`), journal.reload);
+  };
+
+  if (!day.data || !journal.data) {
+    return (
+      <Pending
+        error={day.error ?? journal.error}
+        reload={() => {
+          day.reload();
+          journal.reload();
+        }}
+      />
+    );
+  }
+  const { mood, sleep, water } = day.data.today;
 
   return (
     <>
@@ -44,7 +75,7 @@ export default function Wellbeing() {
           <Box role="radiogroup" aria-label="Humeur du jour" sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 3 }}>
             {MOODS.map((m, i) => {
               const Icon = m.icon;
-              const active = mood === i;
+              const active = mood === i + 1; // l'API note l'humeur de 1 à 5
               return (
                 <Box
                   key={m.label}
@@ -52,7 +83,7 @@ export default function Wellbeing() {
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() => setMood(i)}
+                  onClick={() => save({ mood: i + 1 })}
                   sx={{
                     all: 'unset',
                     cursor: 'pointer',
@@ -76,26 +107,28 @@ export default function Wellbeing() {
           <Box sx={{ display: 'grid', gap: 2 }}>
             <Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 500 }}>
-                <span>Sommeil</span><Box component="span" sx={{ color: c.primary, fontWeight: 700 }}>{sleep} h</Box>
+                <span>Sommeil</span><Box component="span" sx={{ color: c.primary, fontWeight: 700 }}>{sleep == null ? '—' : `${sleep} h`}</Box>
               </Box>
-              <Slider value={sleep} min={3} max={12} step={0.5} onChange={(_, v) => setSleep(v)} aria-label="Heures de sommeil" />
+              <Slider value={sleep ?? 7} min={3} max={12} step={0.5} onChange={(_, v) => show({ sleep: v })} onChangeCommitted={(_, v) => save({ sleep: v })} aria-label="Heures de sommeil" />
             </Box>
             <Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 500 }}>
-                <span>Hydratation</span><Box component="span" sx={{ color: c.primary, fontWeight: 700 }}>{water} / 8 verres</Box>
+                <span>Hydratation</span><Box component="span" sx={{ color: c.primary, fontWeight: 700 }}>{water ?? '—'} / 8 verres</Box>
               </Box>
-              <Slider value={water} min={0} max={8} step={1} marks onChange={(_, v) => setWater(v)} aria-label="Verres d’eau" />
+              <Slider value={water ?? 0} min={0} max={8} step={1} marks onChange={(_, v) => show({ water: v })} onChangeCommitted={(_, v) => save({ water: v })} aria-label="Verres d’eau" />
             </Box>
           </Box>
           <Typography sx={{ mt: 1, fontSize: 14, color: c.muted }}>
-            {mood <= 1
+            {mood == null
+              ? 'Choisissez l’humeur qui vous ressemble aujourd’hui.'
+              : mood <= 2
               ? 'Les jours difficiles font partie du chemin. Accordez-vous un moment de douceur.'
               : 'Merci d’avoir pris ce moment pour vous. À demain !'}
           </Typography>
         </Panel>
 
         <Panel title="Ma semaine">
-          <MoodLineChart data={moodWeek} height={240} />
+          <MoodLineChart data={day.data.week} height={240} />
           <Box sx={{ display: 'flex', gap: 2, fontSize: 12.5, color: c.muted, mt: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box sx={{ width: 14, height: 3, bgcolor: t.chart[0] }} />Humeur (/10)</Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}><Box sx={{ width: 14, height: 3, bgcolor: t.chart[2] }} />Sommeil (h)</Box>
@@ -113,10 +146,13 @@ export default function Wellbeing() {
             </Box>
             <Box sx={{ display: 'grid', gap: 1.5 }}>
               <AnimatePresence initial={false}>
-                {journal.map((j) => (
+                {journal.data.map((j) => (
                   <motion.div key={j.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
                     <Box sx={{ p: 2, borderRadius: `${Math.min(t.radius, 14)}px`, bgcolor: c.bg, borderLeft: `3px solid ${t.number === 3 ? c.secondary : c.primary}` }}>
-                      <Box sx={{ fontSize: 12, color: c.muted, mb: 0.5 }}>{j.date}</Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: c.muted, mb: 0.5 }}>
+                        {formatDay(j.createdAt)}
+                        <DeleteButton name={`note du ${formatDay(j.createdAt)}`} onDelete={() => removeNote(j.id)} confirm="Supprimer cette note ?" />
+                      </Box>
                       <Box sx={{ fontSize: 15, lineHeight: 1.6, fontStyle: t.number === 2 ? 'normal' : 'italic' }}>{j.text}</Box>
                     </Box>
                   </motion.div>

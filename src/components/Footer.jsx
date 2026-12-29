@@ -55,7 +55,7 @@ export default function Footer() {
           </Box>
         </Box>
         <Box sx={{ mt: 1.5, pt: 1.5, borderTop: `1px solid ${dark ? 'rgba(255,255,255,0.15)' : c.border}`, fontSize: 12, opacity: 0.7, display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between' }}>
-          <span>© 2026 FEMME+ — Maquette de démonstration. Données fictives, aucune information n’est envoyée.</span>
+          <span>© 2026 FEMME+</span>
           <span>{brand.motto.join(' • ')}</span>
         </Box>
       </Container>

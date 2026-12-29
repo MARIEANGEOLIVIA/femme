@@ -6,6 +6,8 @@ import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import LoginRoundedIcon from '@mui/icons-material/LoginRounded';
 import PersonAddAlt1RoundedIcon from '@mui/icons-material/PersonAddAlt1Rounded';
+import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
+import { useAuth } from '../auth/context';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 
@@ -19,6 +21,9 @@ const navItems = [
 export default function Header() {
   const { femme: t } = useTheme();
   const [open, setOpen] = useState(false);
+  const { status, logout } = useAuth();
+  // En cas d'échec réseau, la session reste ouverte et le bouton reste disponible.
+  const signOut = () => logout().then(() => setOpen(false), () => {});
   const c = t.colors;
   const items = navItems;
 
@@ -79,12 +84,20 @@ export default function Header() {
 
           {/* Connexion / inscription : sur ordinateur uniquement (dans le menu burger sur mobile) */}
           <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1.5 }}>
-            <Button component={RouterLink} to="/connexion" variant="outlined" color="primary" startIcon={<LoginRoundedIcon />}>
-              Se connecter
-            </Button>
-            <Button component={RouterLink} to="/inscription" variant="contained" color="primary" startIcon={<PersonAddAlt1RoundedIcon />}>
-              S’inscrire
-            </Button>
+            {status === 'in' ? (
+              <Button variant="outlined" color="primary" startIcon={<LogoutRoundedIcon />} onClick={signOut}>
+                Se déconnecter
+              </Button>
+            ) : (
+              <>
+                <Button component={RouterLink} to="/connexion" variant="outlined" color="primary" startIcon={<LoginRoundedIcon />}>
+                  Se connecter
+                </Button>
+                <Button component={RouterLink} to="/inscription" variant="contained" color="primary" startIcon={<PersonAddAlt1RoundedIcon />}>
+                  S’inscrire
+                </Button>
+              </>
+            )}
           </Box>
 
           <IconButton onClick={() => setOpen(true)} sx={{ display: { md: 'none' }, color: c.primary }} aria-label="Ouvrir le menu">
@@ -116,12 +129,20 @@ export default function Header() {
           ))}
         </List>
         <Box sx={{ p: 2, display: 'grid', gap: 1.5 }}>
-          <Button variant="contained" startIcon={<PersonAddAlt1RoundedIcon />} component={RouterLink} to="/inscription" onClick={() => setOpen(false)}>
-            S’inscrire
-          </Button>
-          <Button variant="outlined" startIcon={<LoginRoundedIcon />} component={RouterLink} to="/connexion" onClick={() => setOpen(false)}>
-            Se connecter
-          </Button>
+          {status === 'in' ? (
+            <Button variant="outlined" startIcon={<LogoutRoundedIcon />} onClick={signOut}>
+              Se déconnecter
+            </Button>
+          ) : (
+            <>
+              <Button variant="contained" startIcon={<PersonAddAlt1RoundedIcon />} component={RouterLink} to="/inscription" onClick={() => setOpen(false)}>
+                S’inscrire
+              </Button>
+              <Button variant="outlined" startIcon={<LoginRoundedIcon />} component={RouterLink} to="/connexion" onClick={() => setOpen(false)}>
+                Se connecter
+              </Button>
+            </>
+          )}
         </Box>
       </Drawer>
 
