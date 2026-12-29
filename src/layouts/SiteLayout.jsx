@@ -7,7 +7,7 @@ import Footer from '../components/Footer';
 // En-tête + contenu + pied de page. Le thème est fourni par ThemeShell.
 export default function SiteLayout() {
   const { pathname } = useLocation();
-  // Les pages de l'espace démo gardent la même transition pour toutes les sous-pages.
+  // Les pages de l'espace application gardent la même transition pour toutes les sous-pages.
   const pageKey = pathname.startsWith('/app') ? 'app' : pathname;
 
   return (

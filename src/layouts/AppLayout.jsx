@@ -7,16 +7,21 @@ import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
 import { modules } from '../data/content';
-import { notifications, user } from '../data/mock';
+import FeedbackProvider from '../api/FeedbackProvider';
+import useResource from '../api/useResource';
+import { useAuth } from '../auth/context';
 
-// Espace « application » de démonstration : barre latérale (ordinateur)
+// Espace « application » : barre latérale (ordinateur)
 // ou onglets défilants (mobile / tablette).
 export default function AppLayout() {
   const { femme: t } = useTheme();
   const { pathname } = useLocation();
   const c = t.colors;
   const base = '/app';
-  const unread = notifications.filter((n) => !n.read).length;
+  const { user } = useAuth();
+  // Relu à chaque changement de page pour garder le compteur à jour.
+  const notifications = useResource('/notifications', pathname);
+  const unread = notifications.data?.unread ?? 0;
 
   const main = [
     { label: 'Tableau de bord', to: base, icon: DashboardRoundedIcon, end: true },
@@ -85,12 +90,12 @@ export default function AppLayout() {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, mb: 1 }}>
-            <Box sx={{ width: 40, height: 40, borderRadius: '50%', bgcolor: c.primary, color: c.onPrimary, display: 'grid', placeItems: 'center', fontWeight: 700 }}>
+            <Box sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: '50%', bgcolor: c.primary, color: c.onPrimary, display: 'grid', placeItems: 'center', fontWeight: 700 }}>
               {user.firstName[0]}{user.lastName[0]}
             </Box>
-            <Box>
+            <Box sx={{ minWidth: 0 }}>
               <Box sx={{ fontWeight: 600, fontSize: 14.5 }}>{user.firstName} {user.lastName}</Box>
-              <Box sx={{ fontSize: 12, color: c.muted }}>Compte de démonstration</Box>
+              <Box sx={{ fontSize: 12, color: c.muted, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</Box>
             </Box>
           </Box>
           {main.map(renderItem)}
@@ -122,7 +127,9 @@ export default function AppLayout() {
 
         <Box sx={{ minWidth: 0 }}>
           <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-            <Outlet />
+            <FeedbackProvider>
+              <Outlet context={{ notifications }} />
+            </FeedbackProvider>
           </motion.div>
         </Box>
       </Box>

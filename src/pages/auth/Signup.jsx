@@ -6,18 +6,20 @@ import { AnimatePresence, motion } from 'framer-motion';
 import PersonAddAlt1RoundedIcon from '@mui/icons-material/PersonAddAlt1Rounded';
 import CelebrationRoundedIcon from '@mui/icons-material/CelebrationRounded';
 import { AuthTitle, PasswordField, SocialButtons, StrengthMeter } from '../../components/auth/AuthParts';
+import { useAuth } from '../../auth/context';
 import { isEmail, passwordScore } from '../../utils/password';
 
 const EMPTY = { firstName: '', lastName: '', email: '', phone: '', password: '', confirm: '', terms: false };
 
-// Inscription de démonstration : contrôles dans le navigateur, aucun envoi.
+// Premiers contrôles dans le navigateur, avec les mêmes règles que le serveur.
 function validate(v) {
   const e = {};
   if (v.firstName.trim().length < 2) e.firstName = 'Prénom requis.';
   if (v.lastName.trim().length < 2) e.lastName = 'Nom requis.';
   if (!isEmail(v.email)) e.email = 'Adresse e-mail invalide.';
   if (v.phone && !/^\+?[\d\s]{8,16}$/.test(v.phone.trim())) e.phone = 'Numéro invalide (8 chiffres minimum).';
-  if (passwordScore(v.password) < 3) e.password = 'Mot de passe trop faible.';
+  if (v.password.length < 8) e.password = '8 caractères minimum.';
+  else if (passwordScore(v.password) < 3) e.password = 'Mot de passe trop faible.';
   if (!v.confirm || v.confirm !== v.password) e.confirm = 'Les mots de passe ne correspondent pas.';
   if (!v.terms) e.terms = 'Merci d’accepter les conditions pour continuer.';
   return e;
@@ -27,6 +29,8 @@ export default function Signup() {
   const { femme: t } = useTheme();
   const c = t.colors;
   const navigate = useNavigate();
+  const { signup } = useAuth();
+  const [failure, setFailure] = useState('');
   const [values, setValues] = useState(EMPTY);
   const [touched, setTouched] = useState({});
   const [loading, setLoading] = useState(false);
@@ -45,16 +49,21 @@ export default function Signup() {
     size: 'small',
   });
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setTouched(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, true])));
     if (Object.keys(errors).length) return;
     setLoading(true);
-    // Délai simulé pour montrer l'état de chargement.
-    setTimeout(() => {
-      setLoading(false);
+    setFailure('');
+    try {
+      const { firstName, lastName, email, phone, password, terms } = values;
+      await signup({ firstName, lastName, email, phone, password, terms });
       setDone(true);
-    }, 900);
+    } catch (error) {
+      setFailure(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -68,7 +77,7 @@ export default function Signup() {
               bienvenue, {values.firstName.trim()} !
             </Typography>
             <Typography sx={{ mt: 1.5, color: c.muted }}>
-              Votre compte de démonstration est prêt. Aucune donnée n’a quitté votre navigateur.
+              Votre compte est prêt.
             </Typography>
             <Button sx={{ mt: 4 }} size="large" variant="contained" onClick={() => navigate('/app')}>
               Découvrir mon tableau de bord
@@ -78,9 +87,10 @@ export default function Signup() {
       ) : (
         <motion.div key="form" exit={{ opacity: 0 }}>
           <AuthTitle title="créer un compte" text="Quelques secondes suffisent pour organiser votre quotidien." />
-          <SocialButtons onClick={(p) => setToast(`Inscription avec ${p} : non disponible dans cette démonstration.`)} />
+          <SocialButtons onClick={(p) => setToast(`Inscription avec ${p} : pas encore disponible.`)} />
 
           <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 1.5, rowGap: 1.5 }}>
+            {failure && <Alert severity="error" sx={{ gridColumn: { sm: '1 / -1' } }}>{failure}</Alert>}
             <TextField label="Prénom" autoComplete="given-name" required {...field('firstName')} />
             <TextField label="Nom" autoComplete="family-name" required {...field('lastName')} />
             <TextField label="Adresse e-mail" type="email" autoComplete="email" required {...field('email')} />
@@ -93,7 +103,7 @@ export default function Signup() {
             <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
               <FormControlLabel
                 control={<Checkbox checked={values.terms} onChange={(e) => setValues({ ...values, terms: e.target.checked })} onBlur={() => setTouched({ ...touched, terms: true })} />}
-                label="J’accepte les conditions d’utilisation de cette démonstration."
+                label="J’accepte les conditions d’utilisation."
                 sx={{ '& .MuiFormControlLabel-label': { fontSize: 13.5, color: c.muted } }}
               />
               {show('terms') && <FormHelperText error>{errors.terms}</FormHelperText>}

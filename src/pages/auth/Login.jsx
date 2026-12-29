@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Checkbox, Collapse, FormControlLabel, Link, Snackbar, TextField, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import LoginRoundedIcon from '@mui/icons-material/LoginRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import { AuthTitle, PasswordField, SocialButtons } from '../../components/auth/AuthParts';
 import { isEmail } from '../../utils/password';
-import { user } from '../../data/mock';
+import { useAuth } from '../../auth/context';
 
-// Connexion de démonstration : contrôles dans le navigateur, aucun envoi.
+// Premiers contrôles dans le navigateur ; le serveur vérifie ensuite les identifiants.
 function validate(v) {
   const e = {};
   if (!isEmail(v.email)) e.email = 'Adresse e-mail invalide.';
@@ -21,6 +21,10 @@ export default function Login() {
   const { femme: t } = useTheme();
   const c = t.colors;
   const navigate = useNavigate();
+  // Page demandée avant la redirection vers la connexion.
+  const from = useLocation().state?.from ?? '/app';
+  const { user, login } = useAuth();
+  const [failure, setFailure] = useState('');
   const [values, setValues] = useState({ email: '', password: '', remember: true });
   const [touched, setTouched] = useState({});
   const [loading, setLoading] = useState(false);
@@ -30,27 +34,32 @@ export default function Login() {
   const errors = validate(values);
   const show = (k) => touched[k] && errors[k];
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setTouched({ email: true, password: true });
     if (Object.keys(errors).length) return;
     setLoading(true);
-    // Délai simulé pour montrer l'état de chargement.
-    setTimeout(() => {
-      setLoading(false);
+    setFailure('');
+    try {
+      await login({ email: values.email, password: values.password, remember: values.remember });
       setDone(true);
-    }, 900);
+    } catch (error) {
+      setFailure(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  // Compte créé par `npm run db:seed` dans le back-end, en développement seulement.
   const fillDemo = () => {
-    setValues({ email: user.email, password: 'Demo2026!', remember: true });
+    setValues({ email: 'awa.kone@exemple.demo', password: 'Demo2026!', remember: true });
     setTouched({});
   };
 
   return (
     <>
     <AnimatePresence mode="wait">
-      {done ? (
+      {done && user ? (
         <motion.div key="ok" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}>
           <Box sx={{ textAlign: 'center' }}>
             <CheckCircleRoundedIcon sx={{ fontSize: 72, color: c.primary }} />
@@ -58,19 +67,20 @@ export default function Login() {
               bon retour, {user.firstName} !
             </Typography>
             <Typography sx={{ mt: 1.5, color: c.muted }}>
-              Connexion simulée : aucune donnée n’a quitté votre navigateur.
+              Votre espace est prêt.
             </Typography>
-            <Button sx={{ mt: 4 }} size="large" variant="contained" onClick={() => navigate('/app')}>
-              Ouvrir mon tableau de bord
+            <Button sx={{ mt: 4 }} size="large" variant="contained" onClick={() => navigate(from)}>
+              Continuer
             </Button>
           </Box>
         </motion.div>
       ) : (
         <motion.div key="form" exit={{ opacity: 0 }}>
           <AuthTitle title="se connecter" text="Retrouvez vos tâches, votre agenda et votre budget." />
-          <SocialButtons onClick={(p) => setToast(`Connexion avec ${p} : non disponible dans cette démonstration.`)} />
+          <SocialButtons onClick={(p) => setToast(`Connexion avec ${p} : pas encore disponible.`)} />
 
           <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 1.75 }}>
+            {failure && <Alert severity="error">{failure}</Alert>}
             <TextField
               label="Adresse e-mail"
               type="email"
@@ -106,15 +116,17 @@ export default function Login() {
             </Box>
             <Collapse in={forgot}>
               <Alert severity="info" onClose={() => setForgot(false)} sx={{ bgcolor: c.surfaceAlt, color: c.text, '& .MuiAlert-icon': { color: c.primary } }}>
-                Dans l’application, un lien de réinitialisation serait envoyé à votre adresse e-mail. Ici, rien n’est envoyé.
+                La réinitialisation en ligne n’est pas encore disponible. Écrivez-nous depuis la page Contact.
               </Alert>
             </Collapse>
             <Button type="submit" size="large" variant="contained" startIcon={<LoginRoundedIcon />} disabled={loading} sx={{ py: 1.25 }}>
               {loading ? 'Connexion…' : 'Se connecter'}
             </Button>
-            <Button type="button" variant="text" size="small" onClick={fillDemo}>
-              Remplir avec le compte de démonstration
-            </Button>
+            {import.meta.env.DEV && (
+              <Button type="button" variant="text" size="small" onClick={fillDemo}>
+                Remplir avec le compte de démonstration
+              </Button>
+            )}
           </Box>
 
           <Typography sx={{ mt: 2, textAlign: 'center', color: c.muted, fontSize: 14.5 }}>

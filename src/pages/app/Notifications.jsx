@@ -9,7 +9,10 @@ import FlagRoundedIcon from '@mui/icons-material/FlagRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded';
 import Panel, { PageTitle } from '../../components/widgets/Panel';
-import { notifications as initial } from '../../data/mock';
+import Pending from '../../components/widgets/Pending';
+import { api } from '../../api/client';
+import { useFeedback } from '../../api/feedback';
+import { useOutletContext } from 'react-router-dom';
 
 const ICONS = {
   tache: ChecklistRoundedIcon,
@@ -22,9 +25,26 @@ const ICONS = {
 export default function Notifications() {
   const { femme: t } = useTheme();
   const c = t.colors;
-  const [items, setItems] = useState(initial);
+  const attempt = useFeedback();
+  // Partagées avec AppLayout, qui affiche le compteur dans le menu.
+  const { data, error, reload, update } = useOutletContext().notifications;
   const [tab, setTab] = useState('all');
-  const unread = items.filter((n) => !n.read).length;
+  const change = (edit, action) => {
+    update((d) => {
+      const items = edit(d.items);
+      return { items, unread: items.filter((n) => !n.read).length };
+    });
+    attempt(action, reload);
+  };
+  const markRead = (n) => {
+    if (n.read) return;
+    change((ns) => ns.map((x) => (x.id === n.id ? { ...x, read: true } : x)), () => api.patch(`/notifications/${n.id}/read`));
+  };
+  const markAllRead = () => change((ns) => ns.map((n) => ({ ...n, read: true })), () => api.post('/notifications/read-all'));
+  const remove = (id) => change((ns) => ns.filter((x) => x.id !== id), () => api.delete(`/notifications/${id}`));
+
+  if (!data) return <Pending error={error} reload={reload} />;
+  const { items, unread } = data;
   const list = items.filter((n) => (tab === 'unread' ? !n.read : true));
 
   return (
@@ -32,7 +52,7 @@ export default function Notifications() {
       <PageTitle
         title="Notifications"
         text={`${unread} notification(s) non lue(s).`}
-        action={<Button variant="outlined" startIcon={<DoneAllRoundedIcon />} disabled={!unread} onClick={() => setItems((ns) => ns.map((n) => ({ ...n, read: true })))}>Tout marquer comme lu</Button>}
+        action={<Button variant="outlined" startIcon={<DoneAllRoundedIcon />} disabled={!unread} onClick={markAllRead}>Tout marquer comme lu</Button>}
       />
       <Panel>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
@@ -46,7 +66,7 @@ export default function Notifications() {
             return (
               <Box
                 key={n.id}
-                onClick={() => setItems((ns) => ns.map((x) => (x.id === n.id ? { ...x, read: true } : x)))}
+                onClick={() => markRead(n)}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
@@ -71,7 +91,7 @@ export default function Notifications() {
                   aria-label={`Supprimer « ${n.title} »`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setItems((ns) => ns.filter((x) => x.id !== n.id));
+                    remove(n.id);
                   }}
                 >
                   <CloseRoundedIcon fontSize="small" />

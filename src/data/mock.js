@@ -158,4 +158,4 @@ export const formatFCFA = (n) =>
   `${Math.abs(n).toLocaleString('fr-FR').replace(/\s/g, ' ')} FCFA`;
 
 export const goalProgress = (g) =>
-  Math.round((g.steps.filter((s) => s.done).length / g.steps.length) * 100);
+  Math.round((g.steps.filter((s) => s.done).length / (g.steps.length || 1)) * 100);

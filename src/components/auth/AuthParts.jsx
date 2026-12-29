@@ -42,7 +42,7 @@ export function PasswordField(props) {
   );
 }
 
-// Boutons « Continuer avec… » (démonstration).
+// Boutons « Continuer avec… » (pas encore reliés à Google et Apple).
 export function SocialButtons({ onClick }) {
   const { femme: t } = useTheme();
   return (

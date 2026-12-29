@@ -11,12 +11,13 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import SectionTitle from '../components/SectionTitle';
 import Reveal from '../components/Reveal';
 import Panel from '../components/widgets/Panel';
+import { api } from '../api/client';
 import { contactInfo } from '../data/content';
 
 const SUBJECTS = ['Question sur l’application', 'Suggestion de fonctionnalité', 'Partenariat', 'Autre'];
 const EMPTY = { name: '', email: '', subject: '', message: '', consent: false };
 
-// Contrôles côté navigateur uniquement : aucune donnée n'est envoyée.
+// Premiers contrôles dans le navigateur, avec les mêmes règles que le serveur.
 function validate(v) {
   const e = {};
   if (v.name.trim().length < 2) e.name = 'Indiquez votre nom (2 caractères minimum).';
@@ -34,18 +35,29 @@ export default function Contact() {
   const [touched, setTouched] = useState({});
   const [sent, setSent] = useState(false);
   const [toast, setToast] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState('');
   const errors = validate(values);
   const show = (k) => touched[k] && errors[k];
 
   const set = (k) => (e) => setValues((v) => ({ ...v, [k]: k === 'consent' ? e.target.checked : e.target.value }));
   const blur = (k) => () => setTouched((tc) => ({ ...tc, [k]: true }));
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setTouched({ name: true, email: true, subject: true, message: true, consent: true });
     if (Object.keys(errors).length) return;
-    setSent(true);
-    setToast(true);
+    setSending(true);
+    setFailure('');
+    try {
+      await api.post('/contact', values);
+      setSent(true);
+      setToast(true);
+    } catch (error) {
+      setFailure(error.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   const reset = () => {
@@ -65,7 +77,7 @@ export default function Contact() {
     <Box component="section" sx={{ py: { xs: 7, md: 10 } }}>
       <Container maxWidth="xl">
         <Reveal>
-          <SectionTitle eyebrow="Contact" title="Une question ? Écrivez-nous" text="Coordonnées et formulaire de démonstration : les champs sont vérifiés dans votre navigateur et rien n’est envoyé." />
+          <SectionTitle eyebrow="Contact" title="Une question ? Écrivez-nous" text="Une question, une suggestion, un partenariat : laissez-nous un message." />
         </Reveal>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '0.8fr 1.2fr' }, gap: { xs: 3, md: 5 }, alignItems: 'start' }}>
@@ -108,7 +120,7 @@ export default function Contact() {
                       <CheckCircleRoundedIcon sx={{ fontSize: 64, color: c.primary }} />
                       <Typography variant="h4" sx={{ mt: 2 }}>Merci, {values.name.split(' ')[0]} !</Typography>
                       <Typography sx={{ mt: 1.5, color: c.muted, maxWidth: 420, mx: 'auto' }}>
-                        Votre message a bien été validé. Ceci est une démonstration : aucune donnée n’a quitté votre navigateur.
+                        Votre message a bien été enregistré.
                       </Typography>
                       <Button sx={{ mt: 3 }} variant="outlined" onClick={reset}>Écrire un autre message</Button>
                     </Box>
@@ -136,13 +148,14 @@ export default function Contact() {
                       <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
                         <FormControlLabel
                           control={<Checkbox checked={values.consent} onChange={set('consent')} onBlur={blur('consent')} />}
-                          label="J’ai compris que ce formulaire est une démonstration et qu’aucune donnée n’est envoyée."
+                          label="J’accepte que ces informations soient enregistrées pour traiter ma demande."
                           sx={{ '& .MuiFormControlLabel-label': { fontSize: 14, color: c.muted } }}
                         />
                         {show('consent') && <FormHelperText error>{errors.consent}</FormHelperText>}
                       </Box>
                       <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
-                        <Button type="submit" variant="contained" size="large" endIcon={<SendRoundedIcon />}>Envoyer le message</Button>
+                        {failure && <Alert severity="error" sx={{ mb: 2 }}>{failure}</Alert>}
+                        <Button type="submit" variant="contained" size="large" endIcon={<SendRoundedIcon />} disabled={sending}>{sending ? 'Envoi…' : 'Envoyer le message'}</Button>
                       </Box>
                     </Box>
                   </motion.div>
@@ -154,7 +167,7 @@ export default function Contact() {
       </Container>
       <Snackbar open={toast} autoHideDuration={4000} onClose={() => setToast(false)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert onClose={() => setToast(false)} severity="success" variant="filled" sx={{ bgcolor: c.primary, color: c.onPrimary }}>
-          Message validé (démonstration, rien n’a été envoyé).
+          Message envoyé.
         </Alert>
       </Snackbar>
     </Box>

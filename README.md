@@ -44,11 +44,19 @@ FEMME+ explore trois univers graphiques :
 - Recharts
 - React Router DOM
 
+## 🚀 Démarrer
+
+1. Lancer le back-end : `npm run start:dev` dans le dossier `back` (voir son README).
+2. Lancer le front : `npm install` puis `npm run dev`.
+3. Ouvrir `http://localhost:5173`.
+
+En développement, Vite relaie les appels `/api` vers `http://localhost:3000`. La variable `API_TARGET` permet de viser une autre adresse. En production, définir `VITE_API_URL` au moment du build si l'API n'est pas servie sous `/api` sur le même domaine.
+
 ## 📌 État du projet
 
 Projet en cours de conception et de développement.
 
-**Phase actuelle :** réalisation du front-end, création des interfaces et mise en place des interactions de démonstration.
+**Phase actuelle :** front-end relié à l'API NestJS (comptes, données personnelles, notifications).
 
 ## 💡 Vision
 

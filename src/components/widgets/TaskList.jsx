@@ -14,7 +14,7 @@ export function PriorityChip({ priority }) {
     moyenne: { bgcolor: alpha(t.number === 3 ? c.secondary : c.primary, 0.16), color: t.number === 3 ? c.secondary : c.primary },
     basse: { bgcolor: c.surfaceAlt, color: c.muted },
   };
-  return <Chip size="small" label={PRIORITY_LABEL[priority]} sx={{ height: 22, fontSize: 11.5, ...styles[priority] }} />;
+  return <Chip size="small" label={PRIORITY_LABEL[priority]} sx={{ height: 22, fontSize: 11.5, flexShrink: 0, ...styles[priority] }} />;
 }
 
 const formatDue = (iso) => {
@@ -27,17 +27,18 @@ export default function TaskList({ tasks, onToggle, onDelete, showDate = false, 
   const { femme: t } = useTheme();
   const c = t.colors;
   return (
-    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: dense ? 0.5 : 1 }}>
+    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: dense ? 0.5 : 1 }}>
       <AnimatePresence initial={false}>
         {tasks.map((task) => (
-          <motion.li key={task.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.25 }}>
+          <motion.li key={task.id} style={{ minWidth: 0 }} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.25 }}>
             <Box
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 1,
+                gap: { xs: 0.5, sm: 1 },
                 pl: 0.5,
-                pr: 1,
+                pr: { xs: 0.5, sm: 1 },
+                minWidth: 0,
                 py: dense ? 0.25 : 0.75,
                 borderRadius: `${Math.min(t.radius, 12)}px`,
                 bgcolor: dense ? 'transparent' : task.done ? 'transparent' : c.bg,
@@ -57,17 +58,19 @@ export default function TaskList({ tasks, onToggle, onDelete, showDate = false, 
                     fontWeight: 500,
                     textDecoration: task.done ? 'line-through' : 'none',
                     color: task.done ? c.muted : c.text,
+                    // Sur mobile le titre passe à la ligne ; sur grand écran il est tronqué.
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
+                    whiteSpace: { xs: 'normal', sm: 'nowrap' },
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {task.title}
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 12, color: c.muted }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, fontSize: 12, color: c.muted }}>
                   <ScheduleRoundedIcon sx={{ fontSize: 13 }} />
                   {showDate ? `${formatDue(task.due)} · ` : ''}
-                  {task.time}
+                  {task.time || '—'}
                   {task.list ? ` · ${task.list}` : ''}
                 </Box>
               </Box>

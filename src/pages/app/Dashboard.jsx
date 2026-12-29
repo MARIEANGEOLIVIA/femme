@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Box, Button } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
@@ -13,16 +12,30 @@ import TaskList from '../../components/widgets/TaskList';
 import EventList from '../../components/widgets/EventList';
 import GoalProgress from '../../components/widgets/GoalProgress';
 import { CategoryDonut, SpendingAreaChart } from '../../components/widgets/Charts';
-import { budgetCategories, budgetMonths, events, goalProgress, goals, tasks as allTasks, TODAY, user, formatFCFA } from '../../data/mock';
+import Pending from '../../components/widgets/Pending';
+import { api } from '../../api/client';
+import { useFeedback } from '../../api/feedback';
+import useResource from '../../api/useResource';
+import { useAuth } from '../../auth/context';
+import { formatFCFA } from '../../data/mock';
+import { fromIso } from '../../utils/dates';
 
 export default function Dashboard() {
   const { femme: t } = useTheme();
-  const [tasks, setTasks] = useState(allTasks.filter((x) => x.due === '2026-12-03'));
-  const toggle = (id) => setTasks((ts) => ts.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
+  const { user } = useAuth();
+  const attempt = useFeedback();
+  const { data, error, reload, update } = useResource('/dashboard');
+  if (!data) return <Pending error={error} reload={reload} />;
+
+  const { tasks, budget, goals, bestStreak } = data;
+  const toggle = (id) => {
+    const checked = !tasks.find((x) => x.id === id).done;
+    update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === id ? { ...x, done: checked } : x)) }));
+    attempt(() => api.patch(`/tasks/${id}`, { done: checked }), reload);
+  };
   const done = tasks.filter((x) => x.done).length;
-  const current = budgetMonths[budgetMonths.length - 1];
-  const avgGoals = Math.round(goals.reduce((s, g) => s + goalProgress(g), 0) / goals.length);
-  const upcoming = events.filter((e) => e.date >= '2026-12-03').slice(0, 4);
+  const half = Math.ceil(goals.length / 2);
+  const empty = (text) => <Box sx={{ color: t.colors.muted, fontSize: 14, py: 2 }}>{text}</Box>;
   const link = (k) => (
     <Button component={RouterLink} to={`/app/${k}`} size="small">Tout voir</Button>
   );
@@ -31,38 +44,38 @@ export default function Dashboard() {
     <>
       <PageTitle
         title={`Bonjour ${user.firstName}`}
-        text={`${TODAY.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} — voici votre journée.`}
+        text={`${fromIso(data.today).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} — voici votre journée.`}
         action={<Button component={RouterLink} to={`/app/taches`} variant="contained">Ajouter une tâche</Button>}
       />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 2 }}>
         <StatCard highlight icon={ChecklistRoundedIcon} label="Tâches du jour" value={`${done} / ${tasks.length}`} hint={`${tasks.length - done} restante(s)`} />
-        <StatCard icon={AccountBalanceWalletRoundedIcon} label="Solde du mois" value={formatFCFA(current.entrees - current.depenses)} hint={`Dépenses : ${formatFCFA(current.depenses)}`} />
-        <StatCard icon={FlagRoundedIcon} label="Objectifs" value={`${avgGoals} %`} hint={`${goals.length} objectifs en cours`} />
-        <StatCard icon={LocalFireDepartmentRoundedIcon} label="Meilleure série" value="9 jours" hint="Marcher 30 minutes" />
+        <StatCard icon={AccountBalanceWalletRoundedIcon} label="Solde du mois" value={`${budget.solde < 0 ? '− ' : ''}${formatFCFA(budget.solde)}`} hint={`Dépenses : ${formatFCFA(budget.depenses)}`} />
+        <StatCard icon={FlagRoundedIcon} label="Objectifs" value={`${data.averageProgress} %`} hint={`${goals.length} objectif(s) en cours`} />
+        <StatCard icon={LocalFireDepartmentRoundedIcon} label="Meilleure série" value={`${bestStreak?.days ?? 0} jour${bestStreak?.days > 1 ? 's' : ''}`} hint={bestStreak?.title ?? 'Validez une habitude aujourd’hui'} />
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.4fr 1fr' }, gap: 2 }}>
         <Panel title="Tâches du jour" action={link('taches')}>
-          <TaskList tasks={tasks} onToggle={toggle} />
+          {tasks.length ? <TaskList tasks={tasks} onToggle={toggle} /> : empty('Aucune tâche prévue aujourd’hui.')}
         </Panel>
         <Panel title="Prochains événements" action={link('calendrier')}>
-          <EventList events={upcoming} />
+          <EventList events={data.upcomingEvents} empty="Rien de prévu pour l’instant." />
         </Panel>
         <Panel title="Entrées et dépenses (FCFA)" action={link('budget')}>
-          <SpendingAreaChart data={budgetMonths} height={250} />
+          <SpendingAreaChart data={budget.months} height={250} />
         </Panel>
         <Panel title="Dépenses par catégorie">
-          <CategoryDonut data={budgetCategories} height={200} />
+          <CategoryDonut data={budget.categories} height={200} />
         </Panel>
         <Box sx={{ gridColumn: { lg: '1 / -1' } }}>
           <Panel title="Progression des objectifs" action={link('objectifs')}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: { xs: 2, md: 6 } }}>
-              <GoalProgress goals={goals.slice(0, 2)} />
-              <GoalProgress goals={goals.slice(2)} />
+              <GoalProgress goals={goals.slice(0, half)} />
+              <GoalProgress goals={goals.slice(half)} />
             </Box>
+            {!goals.length && empty('Aucun objectif pour l’instant.')}
           </Panel>
         </Box>
       </Box>
-      <Box sx={{ mt: 2, fontSize: 12.5, color: t.colors.muted }}>Données fictives à des fins de démonstration.</Box>
     </>
   );
 }

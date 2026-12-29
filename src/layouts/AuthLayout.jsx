@@ -174,8 +174,8 @@ export default function AuthLayout() {
 
       <Box sx={{ position: 'relative', textAlign: 'center', px: 2, pb: { xs: 1.5, md: 2 }, pt: 1, '@media (max-height: 640px)': { display: 'none' } }}>
         <Box component="span" sx={{ display: 'inline-block', px: 1.75, py: 0.5, borderRadius: 99, fontSize: 12, color: '#fff', bgcolor: 'rgba(120, 0, 62, 0.72)', backdropFilter: 'blur(6px)' }}>
-          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>© 2026 FEMME+ — Maquette de démonstration. Aucune donnée n’est envoyée.</Box>
-          <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>© 2026 FEMME+ — Démo, aucune donnée envoyée.</Box>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>© 2026 FEMME+ — Votre assistante personnelle au quotidien.</Box>
+          <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>© 2026 FEMME+</Box>
         </Box>
       </Box>
     </Box>

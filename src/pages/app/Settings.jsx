@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { Alert, Box, Button, MenuItem, Snackbar, Switch, TextField } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import Panel, { PageTitle } from '../../components/widgets/Panel';
+import Pending from '../../components/widgets/Pending';
+import { api } from '../../api/client';
+import { useFeedback } from '../../api/feedback';
+import useResource from '../../api/useResource';
 
 const TOGGLES = [
   ['reminders', 'Rappels de tâches', 'Une notification avant chaque échéance.'],
@@ -13,12 +17,19 @@ const TOGGLES = [
 export default function Settings() {
   const { femme: t } = useTheme();
   const c = t.colors;
-  const [prefs, setPrefs] = useState({ reminders: true, events: true, habits: false, weekly: true, lang: 'fr', currency: 'FCFA', week: 'lundi' });
+  const attempt = useFeedback();
+  const { data: prefs, error, reload, update } = useResource('/users/me/settings');
   const [toast, setToast] = useState(false);
+  const setPrefs = (next) => update(() => next);
+  const save = async () => {
+    if (await attempt(() => api.patch('/users/me/settings', prefs))) setToast(true);
+  };
+
+  if (!prefs) return <Pending error={error} reload={reload} />;
 
   return (
     <>
-      <PageTitle title="Paramètres" text="Préférences de démonstration, conservées le temps de la visite." action={<Button variant="contained" onClick={() => setToast(true)}>Enregistrer</Button>} />
+      <PageTitle title="Paramètres" text="Vos rappels et vos préférences." action={<Button variant="contained" onClick={save}>Enregistrer</Button>} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2 }}>
         <Panel title="Notifications">
           {TOGGLES.map(([k, label, hint]) => (
@@ -49,7 +60,7 @@ export default function Settings() {
         </Panel>
       </Box>
       <Snackbar open={toast} autoHideDuration={3000} onClose={() => setToast(false)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
-        <Alert severity="success" variant="filled" sx={{ bgcolor: c.primary, color: c.onPrimary }}>Préférences enregistrées (démonstration locale).</Alert>
+        <Alert severity="success" variant="filled" sx={{ bgcolor: c.primary, color: c.onPrimary }}>Préférences enregistrées.</Alert>
       </Snackbar>
     </>
   );

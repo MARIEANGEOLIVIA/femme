@@ -4,6 +4,8 @@ import ThemeShell from './layouts/ThemeShell';
 import SiteLayout from './layouts/SiteLayout';
 import AuthLayout from './layouts/AuthLayout';
 import AppLayout from './layouts/AppLayout';
+import AuthProvider from './auth/AuthProvider';
+import RequireAuth from './auth/RequireAuth';
 
 // Chargement des pages à la demande pour alléger le premier affichage.
 const Home = lazy(() => import('./pages/Home'));
@@ -32,32 +34,36 @@ const page = (Component) => (
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<ThemeShell />}>
-          <Route path="/" element={<SiteLayout />}>
-            <Route index element={page(Home)} />
-            <Route path="fonctionnalites" element={page(Features)} />
-            <Route path="contact" element={page(Contact)} />
-            <Route path="app" element={<AppLayout />}>
-              <Route index element={page(Dashboard)} />
-              <Route path="taches" element={page(Tasks)} />
-              <Route path="calendrier" element={page(Calendar)} />
-              <Route path="budget" element={page(Budget)} />
-              <Route path="objectifs" element={page(Goals)} />
-              <Route path="habitudes" element={page(Habits)} />
-              <Route path="bien-etre" element={page(Wellbeing)} />
-              <Route path="notifications" element={page(Notifications)} />
-              <Route path="profil" element={page(Profile)} />
-              <Route path="parametres" element={page(Settings)} />
+      <AuthProvider>
+        <Routes>
+          <Route element={<ThemeShell />}>
+            <Route path="/" element={<SiteLayout />}>
+              <Route index element={page(Home)} />
+              <Route path="fonctionnalites" element={page(Features)} />
+              <Route path="contact" element={page(Contact)} />
+              <Route element={<RequireAuth />}>
+                <Route path="app" element={<AppLayout />}>
+                  <Route index element={page(Dashboard)} />
+                  <Route path="taches" element={page(Tasks)} />
+                  <Route path="calendrier" element={page(Calendar)} />
+                  <Route path="budget" element={page(Budget)} />
+                  <Route path="objectifs" element={page(Goals)} />
+                  <Route path="habitudes" element={page(Habits)} />
+                  <Route path="bien-etre" element={page(Wellbeing)} />
+                  <Route path="notifications" element={page(Notifications)} />
+                  <Route path="profil" element={page(Profile)} />
+                  <Route path="parametres" element={page(Settings)} />
+                </Route>
+              </Route>
+            </Route>
+            <Route element={<AuthLayout />}>
+              <Route path="connexion" element={page(Login)} />
+              <Route path="inscription" element={page(Signup)} />
             </Route>
           </Route>
-          <Route element={<AuthLayout />}>
-            <Route path="connexion" element={page(Login)} />
-            <Route path="inscription" element={page(Signup)} />
-          </Route>
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

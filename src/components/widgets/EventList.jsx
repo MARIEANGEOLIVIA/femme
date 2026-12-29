@@ -1,16 +1,17 @@
 import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { eventTypes } from '../../data/mock';
+import DeleteButton from './DeleteButton';
 import useEventColors from './useEventColors';
 
 // Liste chronologique d'événements avec pastille de date.
-export default function EventList({ events, compact = false }) {
+export default function EventList({ events, compact = false, onDelete, empty = 'Aucun événement prévu ce jour-là.' }) {
   const { femme: t } = useTheme();
   const c = t.colors;
   const colors = useEventColors();
 
   if (!events.length) {
-    return <Box sx={{ color: c.muted, fontSize: 14, py: 2 }}>Aucun événement prévu ce jour-là.</Box>;
+    return <Box sx={{ color: c.muted, fontSize: 14, py: 2 }}>{empty}</Box>;
   }
 
   return (
@@ -35,13 +36,14 @@ export default function EventList({ events, compact = false }) {
                 {d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}
               </Box>
             </Box>
-            <Box sx={{ minWidth: 0 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <Box sx={{ fontWeight: 600, fontSize: 14.5 }}>{e.title}</Box>
               <Box sx={{ fontSize: 12.5, color: c.muted }}>
-                {e.time} · {e.place}
+                {e.time}{e.place ? ` · ${e.place}` : ''}
                 {!compact && ` · ${eventTypes[e.type]}`}
               </Box>
             </Box>
+            {onDelete && <DeleteButton name={e.title} onDelete={() => onDelete(e.id)} />}
           </Box>
         );
       })}

@@ -43,7 +43,7 @@ export default function CallToAction() {
                 Prête à organiser votre quotidien autrement ?
               </Typography>
               <Typography sx={{ mt: 2, opacity: 0.85, maxWidth: 520, fontSize: 17, lineHeight: 1.7 }}>
-                Explorez la démonstration : tous les modules sont accessibles, avec des données fictives que vous pouvez manipuler librement.
+                Créez votre compte et retrouvez vos tâches, votre agenda, votre budget et vos objectifs au même endroit.
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 4 }}>
                 <Button
