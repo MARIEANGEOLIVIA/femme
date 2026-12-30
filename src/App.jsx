@@ -20,6 +20,7 @@ const Goals = lazy(() => import('./pages/app/Goals'));
 const Habits = lazy(() => import('./pages/app/Habits'));
 const Wellbeing = lazy(() => import('./pages/app/Wellbeing'));
 const Bible = lazy(() => import('./pages/app/Bible'));
+const Memories = lazy(() => import('./pages/app/Memories'));
 const Notifications = lazy(() => import('./pages/app/Notifications'));
 const Profile = lazy(() => import('./pages/app/Profile'));
 const Settings = lazy(() => import('./pages/app/Settings'));
@@ -60,6 +61,7 @@ export default function App() {
                 <Route path="habitudes" element={page(Habits)} />
                 <Route path="bien-etre" element={page(Wellbeing)} />
                 <Route path="bible" element={page(Bible)} />
+                <Route path="souvenirs" element={page(Memories)} />
                 <Route path="notifications" element={page(Notifications)} />
                 <Route path="profil" element={page(Profile)} />
                 <Route path="parametres" element={page(Settings)} />

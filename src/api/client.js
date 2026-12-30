@@ -22,26 +22,29 @@ export const setSessionExpiredHandler = (handler) => {
   onSessionExpired = handler;
 };
 
-async function send(method, path, body) {
+async function send(method, path, body, as = 'json') {
+  const isForm = body instanceof FormData;
   let response;
   try {
     response = await fetch(BASE + path, {
       method,
       credentials: 'include',
       headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
         ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError('Serveur injoignable. Vérifiez votre connexion puis réessayez.', 0);
   }
   if (response.status === 204) return null;
+  if (response.ok && as === 'blob') return response.blob();
 
   const data = await response.json().catch(() => null);
   if (response.ok) return data;
   if (response.status === 429) throw new ApiError('Trop de tentatives. Patientez une minute.', 429);
+  if (response.status === 413) throw new ApiError('Ce fichier est trop lourd (5 Mo maximum).', 413);
   // Sans réponse JSON, l'erreur vient du relais : le back-end est arrêté.
   if (response.status >= 500 || !data) throw new ApiError('Le serveur ne répond pas correctement. Réessayez plus tard.', response.status);
   // Les erreurs de validation arrivent sous forme de liste.
@@ -61,9 +64,9 @@ export function refreshSession() {
   return refreshing;
 }
 
-async function request(method, path, body) {
+async function request(method, path, body, as) {
   try {
-    return await send(method, path, body);
+    return await send(method, path, body, as);
   } catch (error) {
     if (error.status !== 401 || path.startsWith('/auth/')) throw error;
   }
@@ -74,7 +77,7 @@ async function request(method, path, body) {
     if (error.status === 401) onSessionExpired();
     throw error;
   }
-  return send(method, path, body);
+  return send(method, path, body, as);
 }
 
 export const api = {
@@ -83,4 +86,10 @@ export const api = {
   patch: (path, body) => request('PATCH', path, body),
   put: (path, body) => request('PUT', path, body),
   delete: (path) => request('DELETE', path),
+  blob: (path) => request('GET', path, undefined, 'blob'),
+  upload: (path, field, file) => {
+    const form = new FormData();
+    form.append(field, file);
+    return request('POST', path, form);
+  },
 };

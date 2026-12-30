@@ -6,6 +6,7 @@ import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import PhotoLibraryRoundedIcon from '@mui/icons-material/PhotoLibraryRounded';
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
 import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import { modules } from '../data/content';
@@ -28,6 +29,7 @@ export default function AppLayout() {
   const main = [
     { label: 'Tableau de bord', to: base, icon: DashboardRoundedIcon, end: true },
     ...modules.map((m) => ({ label: m.title, to: `${base}/${m.key}`, icon: m.icon })),
+    { label: 'Souvenirs', to: `${base}/souvenirs`, icon: PhotoLibraryRoundedIcon },
     { label: 'Bible', to: `${base}/bible`, icon: MenuBookRoundedIcon },
   ];
   const account = [
