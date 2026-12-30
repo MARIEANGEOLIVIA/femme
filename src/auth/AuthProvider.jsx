@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, refreshSession, setAccessToken, setSessionExpiredHandler } from '../api/client';
 import { AuthContext } from './context';
+import { saveSessionHint } from './sessionHint';
 
 const SIGNED_OUT = { status: 'out', user: null };
 
@@ -24,6 +25,11 @@ export default function AuthProvider({ children }) {
     });
     restore();
   }, [restore]);
+
+  useEffect(() => {
+    if (state.status === 'in') saveSessionHint(true);
+    if (state.status === 'out') saveSessionHint(false);
+  }, [state.status]);
 
   const value = useMemo(() => {
     const open = async (path, body) => {
